@@ -1,6 +1,7 @@
 from move import Move
 from piece import *
 from constants import Color
+from copy import copy
 
 def check_check(position,board,turn):
     king_position = position
@@ -78,19 +79,19 @@ def get_legal_moves(board,position:tuple[int,int],turn):
                         abs(last_move.next_position[0] - last_move.current_position[0]) == 2) and (
                         last_move.next_position[1] - 1 == position[1] or last_move.next_position[1] + 1 == position[1]):
                     if turn == Color.WHITE:
-                        enpassant_move = Move(position, (5, last_move.current_position[1]), board, is_enpassant=True)
+                        enpassant_move = Move(position, (5, last_move.current_position[1]), board.get_board_state(), is_enpassant=True)
                     else:
-                        enpassant_move = Move(position, (2, last_move.current_position[1]), board, is_enpassant=True)
+                        enpassant_move = Move(position, (2, last_move.current_position[1]), board.get_board_state(), is_enpassant=True)
                     pseudo_legal_moves.append(enpassant_move)
         for target_index in pseudo_legal_moves:
             if isinstance(target_index, Move):
                 move = target_index
             else:
-                move = Move(position,target_index, board)
+                move = Move(position,target_index, board.get_board_state())
             board.update_board(move)
-            if turn == Color.BLACK and not check_check(board.black_king_pos,board,turn):
+            if turn == Color.BLACK and not check_check(board.king_pos[1],board,turn):
                 legal_moves.append(move)
-            elif turn == Color.WHITE and not check_check(board.white_king_pos,board,turn):
+            elif turn == Color.WHITE and not check_check(board.king_pos[0],board,turn):
                 legal_moves.append(move)
 
             board.undo_update(move)
@@ -98,22 +99,31 @@ def get_legal_moves(board,position:tuple[int,int],turn):
         if isinstance(selected_piece, King):
             row = position[0]
             if can_castle(board, turn, 'king'):
-                castle_move = Move(position, (row, 6), board, is_castle=True)
+                castle_move = Move(position, (row, 6), board.get_board_state(), is_castle=True)
                 legal_moves.append(castle_move)
 
             if can_castle(board, turn, 'queen'):
-                castle_move = Move(position, (row, 2), board, is_castle=True)
+                castle_move = Move(position, (row, 2), board.get_board_state(), is_castle=True)
                 legal_moves.append(castle_move)
 
     if isinstance(selected_piece, Pawn):
-        if turn == Color.WHITE:
-            for move in legal_moves:
-                if move.next_position[0] == 7:
-                    move.is_promotion = True
-        else:
-            for move in legal_moves:
-                if move.next_position[0] == 0:
-                    move.is_promotion = True
+        # Expand pawn moves that reach the final rank into promotion options
+        expanded_moves = []
+        for move in legal_moves:
+            # Promotion conditions: black promotes on row 0, white on row 7
+            if (selected_piece.color == Color.BLACK and move.next_position[0] == 0) or (
+                    selected_piece.color == Color.WHITE and move.next_position[0] == 7):
+                move.is_promotion = True
+                # Replace the single move with all promotion piece choices (include Queen)
+                promotion_pieces = [Queen(selected_piece.color), Knight(selected_piece.color), Rook(selected_piece.color), Bishop(selected_piece.color)]
+                for piece in promotion_pieces:
+                    dummy_move = copy(move)
+                    dummy_move.promotion_piece = piece
+                    expanded_moves.append(dummy_move)
+            else:
+                expanded_moves.append(move)
+        # replace legal_moves with expanded list
+        legal_moves = expanded_moves
 
 
     return legal_moves
@@ -155,7 +165,6 @@ def can_castle(board, turn, side):
 
     data = castle_data[side]
 
-    # 1. Verify the pieces exist and haven't moved
     king = board[row][4]
     rook = board[row][data['rook_col']]
 
@@ -174,3 +183,19 @@ def can_castle(board, turn, side):
 
     return True
 
+def score_move(move:Move):
+    if move.captured_piece:
+        return 1000 + move.captured_piece.value - move.moved_piece.value
+    return 0
+
+def get_all_moves(board,turn):
+    all_moves = []
+    for x in range(8):
+        for y in range(8):
+            piece = board[x][y]
+            if piece is not None and piece.color == turn:
+                moves = get_legal_moves(board, (x, y), turn)
+                if moves:
+                    all_moves.extend(moves)
+    all_moves.sort(key=score_move, reverse=True)
+    return all_moves

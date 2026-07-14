@@ -6,6 +6,7 @@ class Piece:
     def __init__(self,color):
         self.color = color
         self.has_moved = False
+        self.value = 0
 
     def get_moves(self, position, board):
         possible_moves = []
@@ -29,13 +30,14 @@ class Piece:
 class Pawn(Piece):
     def __init__(self,color):
         super().__init__(color)
+        self.value = 100
 
     def get_moves(self, position, board):
         possible_moves = []
         x = position[0]
         y = position[1]
         if self.color == Color.WHITE:
-            if board[x+1][y] is None:
+            if 0<=x+1<8 and board[x+1][y] is None:
                 possible_moves.append((x+1,y))
                 if x == 1:
                     if board[x+2][y] is None:
@@ -46,7 +48,7 @@ class Pawn(Piece):
                         possible_moves.append((x+1,y+i))
             return possible_moves
         else:
-            if board[x-1][y] is None:
+            if 0<=x-1<8 and board[x-1][y] is None:
                 possible_moves.append((x-1,y))
                 if x == 6:
                     if board[x-2][y] is None:
@@ -62,6 +64,7 @@ class Rook(Piece):
     DIRECTIONS = [(1,0),(-1,0),(0,1),(0,-1)]
     def __init__(self,color):
         super().__init__(color)
+        self.value = 500
 
 
 
@@ -69,13 +72,14 @@ class Bishop(Piece):
     DIRECTIONS = [(1,1),(-1,-1),(1,-1),(-1,1)]
     def __init__(self,color):
         super().__init__(color)
+        self.value = 330
 
 
 class Knight(Piece):
     OFFSETS = [(2,1),(2,-1),(-2,1),(-2,-1),(-1,2),(-1,-2),(1,2),(1,-2)]
     def __init__(self,color):
         super().__init__(color)
-
+        self.value = 320
 
     def get_moves(self, position, board):
         x = position[0]
@@ -93,12 +97,14 @@ class Queen(Piece):
     DIRECTIONS = [(1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,-1),(-1,1)]
     def __init__(self,color):
         super().__init__(color)
+        self.value = 900
 
 
 class King(Piece):
     STEPS = [(1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,-1),(-1,1)]
     def __init__(self, color):
         super().__init__(color)
+        self.value = 20000
 
     def get_moves(self, position, board):
         x = position[0]

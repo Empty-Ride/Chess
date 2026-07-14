@@ -1,10 +1,15 @@
 import pygame
 import os
+import sys
 from piece import *
 
-BASE_DIR = os.path.dirname(__file__)
-IMAGE_DIR = os.path.join(BASE_DIR, "assets/With Shadow")
+# Dynamic path resolution for PyInstaller
+if getattr(sys, 'frozen', False):
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+IMAGE_DIR = os.path.join(BASE_DIR, "assets")
 
 class Graphics:
     def __init__(self,screen_size, square_size, offset = 2,background_color = (255, 250, 250)):
@@ -52,9 +57,9 @@ class Graphics:
                 x = self.start_point[0] + col*self.square_size
                 y = self.start_point[1] - (row+1) * self.square_size
                 if (row+col)%2 == 0:
-                    self.screen.blit(self.image_cache['s_brown_dark'], (x, y))
+                    self.screen.blit(self.image_cache['s_gray_dark'], (x, y))
                 else:
-                    self.screen.blit(self.image_cache['s_brown_light'], (x, y))
+                    self.screen.blit(self.image_cache['s_gray_light'], (x, y))
     
     def draw_pieces(self,state):
         for row in range(8):
